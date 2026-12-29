@@ -121,6 +121,14 @@ def identify(name, kind):
     endpoint = "/Items/RemoteSearch/Movie" if kind == "movie" else "/Items/RemoteSearch/Series"
     res = jellyfin_post(endpoint, {"SearchInfo": {"Name": name}, "ItemId": None})
     if not res:
+        # disc labels often have typos (Incredble); try a prefix search
+        for cut in (6, 5, 4):
+            if len(name) > cut:
+                res = jellyfin_post(endpoint, {"SearchInfo": {"Name": name[:cut]},
+                                               "ItemId": None})
+                if res:
+                    break
+    if not res:
         return None
     best = None
     for item in res:
@@ -132,8 +140,8 @@ def identify(name, kind):
         elif a in b or b in a:
             score = 80
         else:
-            common = len(set(a.split()) & set(b.split()))
-            score = common * 20
+            import difflib
+            score = int(difflib.SequenceMatcher(None, a, b).ratio() * 100)
         if best is None or score > best[0]:
             best = (score, cand, item.get("ProductionYear"))
     if best and best[0] >= 60:
