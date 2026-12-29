@@ -28,7 +28,7 @@ services:
     image: python:3.13-alpine
     restart: on-failure
     stop_grace_period: 1m
-    command: ["sh", "-c", "chown -R 1000:1000 /data; wget -qO /data/organizer.py.new https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/organizer.py && mv /data/organizer.py.new /data/organizer.py; chown -R 1000:1000 /data; apk add --no-cache -q su-exec; exec su-exec 1000:1000 python3 /data/organizer.py"]
+    command: ["sh", "-c", "chown -R 1000:1000 /data; wget -qO /data/organizer.py.new https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/organizer.py && mv /data/organizer.py.new /data/organizer.py; chown -R 1000:1000 /data; apk add --no-cache -q su-exec ffmpeg; exec su-exec 1000:1000 python3 /data/organizer.py"]
     environment:
       MEDIA_DIR: /media
       RIPS_DIR: /rips

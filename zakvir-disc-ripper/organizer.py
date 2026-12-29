@@ -379,6 +379,7 @@ def gui_server():
                     progress = None
                 body = json.dumps({
                     "progress": progress,
+                    "compressing": COMPRESSING,
                     "inbox": [d["name"] for d in inbox_detail],
                     "inbox_detail": inbox_detail,
                     "review": [p.name for p in REVIEW.iterdir()] if REVIEW.exists() else [],
@@ -413,11 +414,71 @@ def gui_server():
     HTTPServer(("0.0.0.0", 8768), H).serve_forever()
 
 
+COMPRESSING = {"file": None, "percent": None}
+
+
+def transcode_worker():
+    while True:
+        try:
+            targets = []
+            for f in sorted(MEDIA.rglob("*.mkv")):
+                if f.stat().st_size > 200_000_000:
+                    targets.append(f)
+            for f in targets:
+                if not f.exists():
+                    continue
+                probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                     "-show_entries", "stream=codec_name", "-of", "csv=p=0", str(f)],
+                    capture_output=True, text=True, timeout=60)
+                codec = probe.stdout.strip()
+                if codec in ("hevc", "h264", "av1"):
+                    continue
+                out = f.with_suffix(".mp4")
+                tmp = f.with_name(f.stem + ".compressing.mp4")
+                if out.exists():
+                    continue
+                COMPRESSING["file"] = f.name
+                COMPRESSING["percent"] = 0
+                log(f"compressing {f.name} ({codec} -> hevc)")
+                dur = mkv_duration(f) or 0
+                proc = subprocess.Popen(
+                    ["ffmpeg", "-y", "-v", "error", "-progress", "pipe:1",
+                     "-i", str(f), "-map", "0:v:0", "-map", "0:a?",
+                     "-c:v", "libx265", "-crf", "20", "-preset", "medium",
+                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
+                     "-movflags", "+faststart", str(tmp)],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+                for line in proc.stdout:
+                    if line.startswith("out_time_ms=") and dur:
+                        try:
+                            COMPRESSING["percent"] = min(99, int(
+                                int(line.split("=")[1]) / 1e6 / dur * 100))
+                        except Exception:  # noqa: BLE001
+                            pass
+                proc.wait()
+                COMPRESSING["file"] = None
+                COMPRESSING["percent"] = None
+                if proc.returncode == 0 and tmp.exists() and 0 < tmp.stat().st_size < f.stat().st_size:
+                    tmp.rename(out)
+                    f.unlink()
+                    log(f"compressed {out.name}: {out.stat().st_size // 1_000_000} MB")
+                    jellyfin_post("/Library/Refresh")
+                else:
+                    tmp.unlink(missing_ok=True)
+                    log(f"compression skipped/failed for {f.name}")
+                    time.sleep(3600)
+        except Exception as e:  # noqa: BLE001
+            log(f"transcode error: {e}")
+        time.sleep(60)
+
+
 def main():
     for d in (INBOX, REVIEW, REPORTS, FLOW):
         d.mkdir(parents=True, exist_ok=True)
     import threading
     threading.Thread(target=gui_server, daemon=True).start()
+    threading.Thread(target=transcode_worker, daemon=True).start()
     log("organizer started, GUI on 8768")
     seen = {}
     while True:
