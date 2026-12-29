@@ -264,6 +264,8 @@ pre{white-space:pre-wrap;font-size:12px;color:#98989f;margin:0;max-height:220px;
 <p class=sub>Insert a DVD. It rips, ejects, and organizes itself into Jellyfin.</p>
 <div class=status id=status><span class=dot></span>Checking…</div></div>
 <div class=grid>
+<div class="card wide" id=nowcard style=display:none><h3>Now ripping</h3><div id=now></div></div>
+<div class="card wide"><h3>Library</h3><div id=library class=note style=margin:0>Loading…</div></div>
 <div class=card><h3>Recent discs</h3><ul id=reports></ul></div>
 <div class=card><h3>Needs review</h3><ul id=review></ul></div>
 <div class="card wide"><h3>Jellyfin connection</h3><p class=note id=keystate style=margin:0 0 12px></p>
@@ -280,7 +282,11 @@ $('status').innerHTML='<span class=dot></span>'+(busy?'Working on '+s.inbox.join
 $('reports').innerHTML=s.reports.map(r=>'<li>'+r+'</li>').join('')||'<li class=empty>No discs yet</li>';
 $('review').innerHTML=s.review.map(r=>'<li>'+r+'</li>').join('')||'<li class=empty>Nothing waiting</li>';
 $('keystate').textContent=s.has_key?'Connected. Exact titles, years, and auto scans are on.':'Not connected yet. Discs still organize by label, without year or auto scan.';
-$('log').textContent=s.log||'No activity yet.';}catch(e){}}
+$('log').textContent=s.log||'No activity yet.';
+$('library').textContent=s.movies+' movies · '+s.shows+' shows · '+s.episodes+' episodes · '+s.free+' free on disk';
+const nc=$('nowcard');
+if(s.inbox_detail&&s.inbox_detail.length){nc.style.display='';$('now').innerHTML=s.inbox_detail.map(d=>'<div style=margin-bottom:10px><b>'+d.name+'</b> <span class=note>'+d.files+' titles · '+d.size+(d.active?' · writing now':' · waiting to organize')+'</span><ul>'+d.titles.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>').join('');}
+else nc.style.display='none';}catch(e){}}
 async function saveKey(){await fetch('/api/key',{method:'POST',body:$('key').value});$('key').value='';refresh();}
 refresh();setInterval(refresh,8000);
 </script></body></html>"""
@@ -302,12 +308,46 @@ def gui_server():
                         reports.append(f"{r.get('time','')} — {r.get('result','?')}")
                     except Exception:  # noqa: BLE001
                         pass
+                def fmt(n):
+                    for u in ("B", "KB", "MB", "GB"):
+                        if n < 1024:
+                            return f"{n:.0f} {u}" if u == "B" else f"{n:.1f} {u}"
+                        n /= 1024
+                    return f"{n:.1f} TB"
+                inbox_detail = []
+                if INBOX.exists():
+                    for d in sorted(x for x in INBOX.iterdir() if x.is_dir()):
+                        files = sorted(d.rglob("*.mkv"))
+                        total = sum(f.stat().st_size for f in files)
+                        newest = max((f.stat().st_mtime for f in files), default=0)
+                        inbox_detail.append({
+                            "name": d.name, "files": len(files), "size": fmt(total),
+                            "active": bool(files) and (time.time() - newest < 120),
+                            "titles": [f"{f.name} · {fmt(f.stat().st_size)}" for f in files],
+                        })
+                def count_movies():
+                    m = MEDIA / "Movies"
+                    return len([x for x in m.iterdir() if x.is_dir()]) if m.exists() else 0
+                def count_shows():
+                    t = MEDIA / "TV Shows"
+                    shows = [x for x in t.iterdir() if x.is_dir()] if t.exists() else []
+                    eps = sum(len(list(x.rglob("*.mkv"))) + len(list(x.rglob("*.mp4"))) for x in shows)
+                    return len(shows), eps
+                shows, episodes = count_shows()
+                try:
+                    import shutil as _sh
+                    free = fmt(_sh.disk_usage(MEDIA).free)
+                except Exception:  # noqa: BLE001
+                    free = "?"
                 body = json.dumps({
-                    "inbox": [p.name for p in INBOX.iterdir() if p.is_dir()] if INBOX.exists() else [],
+                    "inbox": [d["name"] for d in inbox_detail],
+                    "inbox_detail": inbox_detail,
                     "review": [p.name for p in REVIEW.iterdir()] if REVIEW.exists() else [],
                     "reports": reports,
                     "has_key": bool(jellyfin_key()),
-                    "log": "\n".join(LOG.read_text(errors="replace").splitlines()[-30:])
+                    "movies": count_movies(), "shows": shows, "episodes": episodes,
+                    "free": free,
+                    "log": "\n".join(LOG.read_text(errors="replace").splitlines()[-40:])
                            if LOG.exists() else "",
                 }).encode()
                 self.send_response(200)
