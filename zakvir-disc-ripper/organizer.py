@@ -160,7 +160,10 @@ def organize(disc_dir):
     episode_like = [t for t in titles if 900 <= t["duration"] <= 4200]
     season_m = re.search(r"\bS(?:EASON)?\s*0*(\d{1,2})\b", label, re.I)
     disc_m = re.search(r"\bDISC\s*0*(\d)\b", label, re.I)
-    is_tv = bool(season_m) or (len(episode_like) >= 3 and longest < 5400)
+    others = [t for t in episode_like if t is not by_len[0]]
+    play_all = (len(others) >= 3 and longest > 5400
+                and abs(longest - sum(t["duration"] for t in others)) < 0.15 * longest)
+    is_tv = bool(season_m) or play_all or (len(episode_like) >= 3 and longest < 5400)
     name = clean_label(re.sub(r"\bS(?:EASON)?\s*\d+\b", "", label, flags=re.I))
     report = {"label": label, "guess": name, "type": "tv" if is_tv else "movie",
               "titles": [{"file": t["path"].name, "minutes": round(t["duration"] / 60, 1)}
@@ -180,7 +183,7 @@ def organize(disc_dir):
     elif is_tv:
         season = int(season_m.group(1)) if season_m else 1
         disc_no = int(disc_m.group(1)) if disc_m else 1
-        eps = [t for t in titles if t["duration"] >= 600]
+        eps = others if play_all else [t for t in titles if t["duration"] >= 600]
         if disc_no > 1:
             to_review(f"season {season} disc {disc_no}: episode offset unknown")
         elif not eps:
@@ -201,6 +204,12 @@ def organize(disc_dir):
                 shutil.move(str(t["path"]), str(dest))
                 report["moved"].append(str(dest))
             else:
+                if play_all:
+                    REVIEW.mkdir(parents=True, exist_ok=True)
+                    pa_dir = REVIEW / f"{label}-play-all"
+                    pa_dir.mkdir(exist_ok=True)
+                    shutil.move(str(by_len[0]["path"]), str(pa_dir / by_len[0]["path"].name))
+                    report["moved"].append(str(pa_dir / by_len[0]["path"].name))
                 report["result"] = f"tv: {show} season {season}, {len(eps)} episodes"
                 log(f"{label}: {report['result']}")
     else:
