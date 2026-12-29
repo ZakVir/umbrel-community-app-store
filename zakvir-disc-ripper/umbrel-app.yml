@@ -19,7 +19,7 @@ folderAccess:
         targetPath: /media
 category: media
 name: Disc Ripper
-version: "0.1.0"
+version: "0.1.1"
 tagline: Insert a DVD, it rips and organizes itself into Jellyfin
 description: >-
   Disc Ripper turns the optical drive in your Umbrel into a hands-off ripping station.
@@ -38,12 +38,14 @@ dependencies: []
 repo: https://github.com/ZakVir/umbrel-community-app-store
 support: https://github.com/ZakVir/umbrel-community-app-store/issues
 port: 8768
-gallery: []
+icon: https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.png
+gallery:
+  - https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.png
 path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  First release. Auto disc ripper with eject, movie/TV organizer, Jellyfin identification and scan, dashboard GUI.
+  Icon, minimalist dashboard GUI, and install fix.
 torOnly: false
 submitter: ZakVir
 submission: https://github.com/ZakVir/umbrel-community-app-store

@@ -36,5 +36,5 @@ services:
       DATA_DIR: /data
       JELLYFIN_URL: http://jellyfin_server_1:8096
     volumes:
-      - ${APP_DATA_DIR}/data/organizer.py:/app/organizer.py:ro
+      - ${APP_DATA_DIR}/data/app/organizer.py:/app/organizer.py:ro
       - ${APP_DATA_DIR}/data/organizer:/data
