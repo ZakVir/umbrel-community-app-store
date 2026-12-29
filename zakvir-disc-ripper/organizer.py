@@ -145,6 +145,16 @@ def safe(name):
     return re.sub(r'[\\/:*?"<>|]', "", name).strip()
 
 
+def disc_dirs():
+    dirs = []
+    if INBOX.exists():
+        dirs += [x for x in INBOX.iterdir() if x.is_dir()]
+    if RIPS.exists():
+        dirs += [x for x in RIPS.iterdir()
+                 if x.is_dir() and x.name not in ("inbox", "needs-review", "reports")]
+    return sorted(dirs, key=lambda x: x.name)
+
+
 def organize(disc_dir):
     mkvs = sorted(disc_dir.rglob("*.mkv"))
     if not mkvs:
@@ -324,8 +334,8 @@ def gui_server():
                         n /= 1024
                     return f"{n:.1f} TB"
                 inbox_detail = []
-                if INBOX.exists():
-                    for d in sorted(x for x in INBOX.iterdir() if x.is_dir()):
+                if True:
+                    for d in disc_dirs():
                         files = sorted(d.rglob("*.mkv"))
                         total = sum(f.stat().st_size for f in files)
                         newest = max((f.stat().st_mtime for f in files), default=0)
@@ -393,7 +403,7 @@ def main():
     while True:
         try:
             now = time.time()
-            for disc_dir in sorted(p for p in INBOX.iterdir() if p.is_dir()):
+            for disc_dir in disc_dirs():
                 mkvs = list(disc_dir.rglob("*.mkv"))
                 if not mkvs:
                     continue
