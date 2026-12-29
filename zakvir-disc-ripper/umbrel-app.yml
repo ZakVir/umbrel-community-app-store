@@ -38,9 +38,9 @@ dependencies: []
 repo: https://github.com/ZakVir/umbrel-community-app-store
 support: https://github.com/ZakVir/umbrel-community-app-store/issues
 port: 8768
-icon: https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.png
+icon: https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.svg
 gallery:
-  - https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.png
+  - https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/assets/icon.svg
 path: ""
 defaultUsername: ""
 defaultPassword: ""
