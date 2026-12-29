@@ -1,0 +1,49 @@
+manifestVersion: 1.1
+id: zakvir-disc-ripper
+storage:
+  dataRoot: data
+folderAccess:
+  - id: rips
+    name: Rips folder
+    note: Where ripped discs land before organizing. Pick Videos/Rips.
+    mounts:
+      - service: makemkv
+        targetPath: /output
+      - service: organizer
+        targetPath: /rips
+  - id: media
+    name: Jellyfin media folder
+    note: Your Jellyfin media root containing Movies and TV Shows. Pick Videos/Jellyfin.
+    mounts:
+      - service: organizer
+        targetPath: /media
+category: media
+name: Disc Ripper
+version: "0.1.0"
+tagline: Insert a DVD, it rips and organizes itself into Jellyfin
+description: >-
+  Disc Ripper turns the optical drive in your Umbrel into a hands-off ripping station.
+
+
+  Put a DVD in the drive and walk away. MakeMKV rips every title, ejects the disc when done, and the organizer works out whether it is a movie or a TV season from the disc label and title lengths. Movies land in Jellyfin's Movies folder as the main feature with chapters, extras in an extras folder. TV episodes land in TV Shows with season and episode numbers. Then a Jellyfin scan is triggered so posters and descriptions appear on their own.
+
+
+  Discs it cannot place with confidence, like season disc 2 where episode order is unknown, go to a needs-review folder instead of guessing. The dashboard shows rip status, recent discs, the review queue, and lets you save a Jellyfin API key for exact title and year identification.
+
+
+  Needs an optical drive visible to the Umbrel as /dev/sr0. DVDs and CDs only on DVD drives; Blu-ray needs a Blu-ray drive.
+developer: ZakVir
+website: https://github.com/ZakVir/umbrel-community-app-store
+dependencies: []
+repo: https://github.com/ZakVir/umbrel-community-app-store
+support: https://github.com/ZakVir/umbrel-community-app-store/issues
+port: 8768
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  First release. Auto disc ripper with eject, movie/TV organizer, Jellyfin identification and scan, dashboard GUI.
+torOnly: false
+submitter: ZakVir
+submission: https://github.com/ZakVir/umbrel-community-app-store
