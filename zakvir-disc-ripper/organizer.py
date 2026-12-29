@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import time
 import urllib.request
 from pathlib import Path
@@ -440,11 +441,12 @@ def transcode_worker():
                     continue
                 COMPRESSING["file"] = f.name
                 COMPRESSING["percent"] = 0
-                log(f"compressing {f.name} ({codec} -> hevc)")
+                log(f"compressing+upscaling {f.name} ({codec} -> hevc 720p)")
                 dur = mkv_duration(f) or 0
                 proc = subprocess.Popen(
                     ["ffmpeg", "-y", "-v", "error", "-progress", "pipe:1",
                      "-i", str(f), "-map", "0:v:0", "-map", "0:a?",
+                     "-vf", "scale=-2:720:flags=lanczos,unsharp=5:5:0.6:5:5:0.0",
                      "-c:v", "libx265", "-crf", "20", "-preset", "medium",
                      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
                      "-movflags", "+faststart", str(tmp)],
