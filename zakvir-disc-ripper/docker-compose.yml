@@ -1,0 +1,40 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: zakvir-disc-ripper_organizer_1
+      APP_PORT: 8768
+
+  makemkv:
+    image: jlesage/makemkv:latest@sha256:a7b7b2b13d00f6eeb3633c12c6927025b16f00d204da56399326dc0df0f8b8dd
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      USER_ID: "1000"
+      GROUP_ID: "1000"
+      MAKEMKV_KEY: BETA
+      AUTO_DISC_RIPPER: "1"
+      AUTO_DISC_RIPPER_EJECT: "1"
+    devices:
+      - /dev/sr0:/dev/sr0
+      - /dev/sg1:/dev/sg1
+    volumes:
+      - ${APP_DATA_DIR}/data/makemkv-config:/config
+    ports:
+      - 5801:5800
+
+  organizer:
+    image: python:3.13-alpine
+    restart: on-failure
+    stop_grace_period: 1m
+    user: "1000:1000"
+    command: ["python3", "/app/organizer.py"]
+    environment:
+      MEDIA_DIR: /media
+      RIPS_DIR: /rips
+      DATA_DIR: /data
+      JELLYFIN_URL: http://jellyfin_server_1:8096
+    volumes:
+      - ${APP_DATA_DIR}/data/organizer.py:/app/organizer.py:ro
+      - ${APP_DATA_DIR}/data/organizer:/data
