@@ -19,7 +19,7 @@ folderAccess:
         targetPath: /media
 category: media
 name: Disc Ripper
-version: "0.1.6"
+version: "0.1.7"
 tagline: Insert a DVD, it rips and organizes itself into Jellyfin
 description: >-
   Disc Ripper turns the optical drive in your Umbrel into a hands-off ripping station.

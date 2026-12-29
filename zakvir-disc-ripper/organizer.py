@@ -312,7 +312,7 @@ $('keystate').textContent=s.has_key?'Connected. Exact titles, years, and auto sc
 $('log').textContent=s.log||'No activity yet.';
 $('library').textContent=s.movies+' movies · '+s.shows+' shows · '+s.episodes+' episodes · '+s.free+' free on disk';
 const nc=$('nowcard');
-if(s.inbox_detail&&s.inbox_detail.length){nc.style.display='';$('now').innerHTML=s.inbox_detail.map(d=>'<div style=margin-bottom:10px><b>'+d.name+'</b> <span class=note>'+d.files+' titles · '+d.size+(d.active?' · writing now':' · waiting to organize')+'</span><ul>'+d.titles.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>').join('');}
+if(s.inbox_detail&&s.inbox_detail.length){nc.style.display='';$('now').innerHTML=s.inbox_detail.map(d=>'<div style=margin-bottom:10px><b>'+d.name+'</b> <span class=note>'+d.files+' titles · '+d.size+(d.active&&s.progress?' · '+s.progress.percent+'% done ripping':d.active?' · writing now':' · waiting to organize')+(d.active&&s.progress?'<div style="height:8px;border-radius:99px;background:rgba(255,255,255,.12);margin:10px 0"><div style="height:8px;border-radius:99px;background:#e50914;width:'+s.progress.percent+'%"></div></div>':'')+'</span><ul>'+d.titles.map(t=>'<li>'+t+'</li>').join('')+'</ul></div>').join('');}
 else nc.style.display='none';}catch(e){}}
 async function saveKey(){await fetch('/api/key',{method:'POST',body:$('key').value});$('key').value='';refresh();}
 refresh();setInterval(refresh,8000);
@@ -366,7 +366,17 @@ def gui_server():
                     free = fmt(_sh.disk_usage(MEDIA).free)
                 except Exception:  # noqa: BLE001
                     free = "?"
+                progress = None
+                pf = RIPS / ".rip-progress.json"
+                try:
+                    if pf.exists():
+                        progress = json.loads(pf.read_text())
+                        if time.time() - progress.get("time", 0) > 300:
+                            progress = None
+                except Exception:  # noqa: BLE001
+                    progress = None
                 body = json.dumps({
+                    "progress": progress,
                     "inbox": [d["name"] for d in inbox_detail],
                     "inbox_detail": inbox_detail,
                     "review": [p.name for p in REVIEW.iterdir()] if REVIEW.exists() else [],
