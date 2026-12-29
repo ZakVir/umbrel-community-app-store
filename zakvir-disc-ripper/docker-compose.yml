@@ -29,12 +29,11 @@ services:
     restart: on-failure
     stop_grace_period: 1m
     user: "1000:1000"
-    command: ["python3", "/app/organizer.py"]
+    command: ["sh", "-c", "wget -qO /data/organizer.py.new https://raw.githubusercontent.com/ZakVir/umbrel-community-app-store/master/zakvir-disc-ripper/organizer.py && mv /data/organizer.py.new /data/organizer.py; exec python3 /data/organizer.py"]
     environment:
       MEDIA_DIR: /media
       RIPS_DIR: /rips
       DATA_DIR: /data
       JELLYFIN_URL: http://jellyfin_server_1:8096
     volumes:
-      - ${APP_DATA_DIR}/data/app/organizer.py:/app/organizer.py:ro
       - ${APP_DATA_DIR}/data/organizer:/data
