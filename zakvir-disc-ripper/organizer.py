@@ -142,6 +142,8 @@ def identify(name, kind):
         else:
             import difflib
             score = int(difflib.SequenceMatcher(None, a, b).ratio() * 100)
+        if any(w.isdigit() for w in b.split()) and not any(w.isdigit() for w in a.split()):
+            score -= 25
         if best is None or score > best[0]:
             best = (score, cand, item.get("ProductionYear"))
     if best and best[0] >= 60:
